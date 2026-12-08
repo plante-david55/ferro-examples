@@ -1,0 +1,33 @@
+# Go template for Ferro (https://ferro.calyro.io/docs/ferro-toml)
+project = "my-go-service"
+default_command = "go test -race ./..."
+labels = ["linux", "x86_64"]
+
+cache_key_files = ["go.sum"]
+timeout_secs = 900
+
+[pipeline]
+cancel_in_progress = true
+concurrency_group = "${branch}"
+max_parallel = 2
+fail_fast = true
+auto_accel = true
+
+[pipeline.on]
+paths = ["go.mod", "go.sum", "**/*.go"]
+
+[pipeline.on.push]
+branches = ["main"]
+
+[pipeline.on.pull_request]
+branches = ["main"]
+
+[[pipeline.steps]]
+id = "vet"
+name = "go vet"
+run = "go vet ./..."
+
+[[pipeline.steps]]
+id = "test"
+name = "go test (-race)"
+run = "go test -race -count=1 ./..."

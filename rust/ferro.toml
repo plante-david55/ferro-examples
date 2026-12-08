@@ -1,0 +1,40 @@
+# Rust workspace template for Ferro (https://ferro.calyro.io/docs/guides/remote-cargo-test)
+project = "my-rust-app"
+default_command = "cargo test --workspace"
+labels = ["linux", "x86_64"]
+
+cache_paths = ["target"]
+cache_key_files = ["Cargo.lock"]
+timeout_secs = 1200
+
+[pipeline]
+cancel_in_progress = true
+concurrency_group = "${branch}"
+max_parallel = 2
+fail_fast = true
+auto_accel = true
+
+[pipeline.on]
+paths = ["Cargo.toml", "Cargo.lock", "src/**", "crates/**", "tests/**"]
+
+[pipeline.on.push]
+branches = ["main"]
+
+[pipeline.on.pull_request]
+branches = ["main"]
+
+[[pipeline.steps]]
+id = "fmt"
+name = "Check formatting"
+run = "cargo fmt --all -- --check"
+
+[[pipeline.steps]]
+id = "clippy"
+name = "Clippy"
+run = "cargo clippy --workspace --all-targets -- -D warnings"
+
+[[pipeline.steps]]
+id = "test"
+name = "Cargo test"
+needs = ["fmt"]
+run = "cargo test --workspace"

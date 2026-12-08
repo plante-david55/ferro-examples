@@ -1,0 +1,39 @@
+# Sibling PostgreSQL service container pipeline for Ferro (https://ferro.calyro.io/docs/ferro-toml)
+project = "my-postgres-app"
+default_command = "bun test"
+labels = ["linux", "x86_64"]
+
+cache_paths = ["node_modules"]
+cache_key_files = ["bun.lock"]
+timeout_secs = 900
+
+[pipeline]
+cancel_in_progress = true
+concurrency_group = "${branch}"
+max_parallel = 1
+fail_fast = true
+auto_accel = true
+
+[pipeline.on.push]
+branches = ["main"]
+
+[pipeline.on.pull_request]
+branches = ["main"]
+
+[[pipeline.services]]
+name = "postgres"
+image = "postgres:16-alpine"
+ports = ["auto:5432"]
+env = { POSTGRES_PASSWORD = "ferro", POSTGRES_DB = "ferro_test" }
+health_cmd = "pg_isready -U postgres"
+
+[[pipeline.steps]]
+id = "install"
+name = "Install dependencies"
+run = "bun install --frozen-lockfile"
+
+[[pipeline.steps]]
+id = "migrate-and-test"
+needs = ["install"]
+name = "Migrate & run integration tests"
+run = "DATABASE_URL=postgres://postgres:ferro@${FERRO_SERVICE_POSTGRES_HOST}:${FERRO_SERVICE_POSTGRES_PORT}/ferro_test bun run db:migrate && DATABASE_URL=postgres://postgres:ferro@${FERRO_SERVICE_POSTGRES_HOST}:${FERRO_SERVICE_POSTGRES_PORT}/ferro_test bun test"
